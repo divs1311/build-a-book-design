@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build-A-Book: 0→1 Design Document</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1714;
+    --ink-muted: #5c5651;
+    --ink-faint: #9e9890;
+    --paper: #faf8f4;
+    --paper-warm: #f2ede4;
+    --paper-mid: #e8e1d4;
+    --accent: #c4531a;
+    --accent-light: #f5ede6;
+    --accent-mid: #e07040;
+    --green: #2d6a4f;
+    --green-light: #e8f5ee;
+    --blue: #1a4f7a;
+    --blue-light: #e6f1fb;
+    --amber: #8a5c0a;
+    --amber-light: #fef6e4;
+    --border: rgba(26,23,20,0.12);
+    --border-med: rgba(26,23,20,0.22);
+    --r: 6px;
+    --r-lg: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  /* ─── COVER PAGE ─── */
+  .cover {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 80px 72px 64px;
+    position: relative;
+    overflow: hidden;
+    min-height: 340px;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    right: -60px; top: -60px;
+    width: 420px; height: 420px;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 50%;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    right: 40px; top: 40px;
+    width: 260px; height: 260px;
+    border: 1px solid rgba(255,255,255,0.04);
+    border-radius: 50%;
+  }
+  .cover-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-mid);
+    font-weight: 500;
+    margin-bottom: 20px;
+  }
+  .cover h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 56px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    font-weight: 400;
+    margin-bottom: 12px;
+    position: relative; z-index: 1;
+  }
+  .cover h1 em {
+    color: var(--accent-mid);
+    font-style: italic;
+  }
+  .cover-subtitle {
+    font-size: 16px;
+    color: rgba(250,248,244,0.55);
+    font-weight: 300;
+    margin-bottom: 48px;
+    position: relative; z-index: 1;
+  }
+  .cover-meta {
+    display: flex; gap: 40px; flex-wrap: wrap;
+    position: relative; z-index: 1;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 24px;
+  }
+  .cover-meta-item { display: flex; flex-direction: column; gap: 4px; }
+  .cover-meta-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(250,248,244,0.4); }
+  .cover-meta-value { font-size: 13px; color: rgba(250,248,244,0.8); font-weight: 400; }
+
+  /* ─── LAYOUT ─── */
+  .doc-body {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 48px 80px;
+  }
+
+  /* ─── NAV / TOC ─── */
+  .toc {
+    background: var(--paper-warm);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 28px 32px;
+    margin: 40px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 32px;
+  }
+  .toc-title {
+    grid-column: 1 / -1;
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-faint); font-weight: 500; margin-bottom: 12px;
+  }
+  .toc a {
+    font-size: 13px; color: var(--ink-muted);
+    text-decoration: none; display: flex; align-items: center; gap: 8px;
+    padding: 4px 0; border-bottom: 1px solid transparent;
+    transition: color 0.15s;
+  }
+  .toc a:hover { color: var(--accent); }
+  .toc-num { color: var(--ink-faint); font-size: 11px; font-weight: 500; min-width: 18px; }
+
+  /* ─── SECTIONS ─── */
+  section { margin-top: 56px; }
+  section + section { border-top: 1px solid var(--border); padding-top: 56px; }
+
+  .section-header {
+    display: flex; align-items: flex-start; gap: 16px;
+    margin-bottom: 28px;
+  }
+  .section-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 48px; line-height: 1; color: var(--paper-mid);
+    font-weight: 400; flex-shrink: 0; margin-top: -4px;
+    user-select: none;
+  }
+  .section-title-wrap { flex: 1; }
+  h2.section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px; font-weight: 400;
+    letter-spacing: -0.01em; line-height: 1.2;
+    color: var(--ink);
+  }
+  .section-lead {
+    font-size: 14px; color: var(--ink-muted); margin-top: 4px;
+    font-style: italic; font-family: 'DM Serif Display', serif;
+  }
+
+  h3 {
+    font-size: 16px; font-weight: 600;
+    color: var(--ink); margin: 28px 0 12px;
+    letter-spacing: -0.01em;
+  }
+  h4 {
+    font-size: 13px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--ink-muted); margin: 20px 0 8px;
+  }
+
+  p { margin-bottom: 14px; }
+  p:last-child { margin-bottom: 0; }
+
+  strong { font-weight: 600; color: var(--ink); }
+  em { font-style: italic; }
+
+  /* ─── CALLOUT BOXES ─── */
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-light);
+    padding: 16px 20px;
+    border-radius: 0 var(--r) var(--r) 0;
+    margin: 20px 0;
+  }
+  .callout p { font-size: 14px; margin: 0; }
+
+  .callout-green {
+    border-left-color: var(--green);
+    background: var(--green-light);
+  }
+  .callout-blue {
+    border-left-color: var(--blue);
+    background: var(--blue-light);
+  }
+  .callout-amber {
+    border-left-color: var(--amber);
+    background: var(--amber-light);
+  }
+
+  /* ─── SCRIPT BLOCK ─── */
+  .script-block {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: var(--r-lg);
+    padding: 24px 28px;
+    margin: 20px 0;
+    position: relative;
+  }
+  .script-block::before {
+    content: 'HOST SCRIPT';
+    position: absolute; top: -10px; left: 20px;
+    background: var(--accent);
+    color: white;
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    font-weight: 600; padding: 3px 10px; border-radius: 3px;
+  }
+  .script-block p {
+    font-size: 14px; line-height: 1.8;
+    color: rgba(250,248,244,0.88);
+  }
+  .script-block .stage-dir {
+    font-style: italic; color: rgba(250,248,244,0.42); font-size: 13px;
+  }
+  .script-block p strong {
+    color: var(--paper);
+  }
+
+  /* ─── TABLES ─── */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 20px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+  }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead tr { background: var(--paper-warm); }
+  th {
+    padding: 11px 14px;
+    text-align: left; font-weight: 600;
+    font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-muted);
+    border-bottom: 1px solid var(--border-med);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(26,23,20,0.025); }
+  .td-code { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent); }
+  .td-highlight { font-weight: 600; color: var(--ink); }
+
+  /* ─── METRIC CARDS ─── */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px; margin: 24px 0;
+  }
+  .metric-card {
+    background: var(--paper-warm);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 18px 16px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .metric-card.accent { border-color: var(--accent); background: var(--accent-light); }
+  .metric-card.green { border-color: var(--green); background: var(--green-light); }
+  .metric-card.blue { border-color: var(--blue); background: var(--blue-light); }
+  .metric-card.amber { border-color: var(--amber); background: var(--amber-light); }
+  .metric-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; }
+  .metric-value { font-family: 'DM Serif Display', serif; font-size: 30px; line-height: 1; color: var(--ink); }
+  .metric-sub { font-size: 12px; color: var(--ink-muted); line-height: 1.4; }
+
+  /* ─── ROLE CARDS GRID ─── */
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px; margin: 20px 0;
+  }
+  .role-card {
+    background: var(--paper-warm);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 18px 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .role-icon { font-size: 22px; }
+  .role-name { font-weight: 600; font-size: 14px; color: var(--ink); }
+  .role-function { font-size: 13px; color: var(--ink-muted); line-height: 1.5; }
+  .role-mirror {
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent); font-weight: 500;
+    background: var(--accent-light); padding: 3px 8px;
+    border-radius: 3px; width: fit-content;
+  }
+
+  /* ─── ROUND TIMELINE ─── */
+  .timeline {
+    position: relative;
+    margin: 24px 0;
+    padding-left: 32px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute; left: 10px; top: 8px; bottom: 8px;
+    width: 2px; background: var(--paper-mid);
+  }
+  .timeline-item {
+    position: relative; margin-bottom: 20px;
+    padding: 14px 16px;
+    background: var(--paper-warm);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute; left: -26px; top: 50%; transform: translateY(-50%);
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--paper);
+    z-index: 1;
+  }
+  .timeline-round {
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600; margin-bottom: 3px;
+  }
+  .timeline-name { font-weight: 600; font-size: 14px; color: var(--ink); }
+  .timeline-desc { font-size: 13px; color: var(--ink-muted); margin-top: 4px; }
+  .timeline-meta {
+    display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap;
+  }
+  .timeline-pill {
+    font-size: 11px; padding: 2px 8px; border-radius: 3px;
+    font-weight: 500;
+  }
+  .pill-time { background: var(--paper-mid); color: var(--ink-muted); }
+  .pill-pts { background: var(--amber-light); color: var(--amber); }
+
+  /* ─── SPEC BLOCK ─── */
+  .spec-block {
+    background: #1a1714;
+    color: #e8e4dc;
+    border-radius: var(--r-lg);
+    padding: 22px 24px;
+    margin: 16px 0;
+    font-family: 'Courier New', monospace;
+    font-size: 12px; line-height: 1.8;
+  }
+  .spec-block .spec-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent-mid); font-weight: 600; margin-bottom: 12px;
+  }
+  .spec-line { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; border-bottom: 1px solid rgba(255,255,255,0.05); padding: 5px 0; }
+  .spec-line:last-child { border-bottom: none; }
+  .spec-key { color: rgba(232,228,220,0.55); font-size: 11px; flex-shrink: 0; }
+  .spec-val { color: #e8e4dc; text-align: right; font-size: 11px; }
+
+  /* ─── TROUBLESHOOT TABLE ─── */
+  .trouble-row-header { background: var(--paper-mid) !important; }
+  .trouble-scenario { font-weight: 600; color: var(--ink); }
+
+  /* ─── FLOW DIAGRAM ─── */
+  .flow-wrap {
+    background: var(--paper-warm);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+  }
+  .flow-svg { display: block; margin: 0 auto; min-width: 680px; }
+
+  /* ─── SCALE TIERS ─── */
+  .tier-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px; margin: 20px 0;
+  }
+  .tier-card {
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+  }
+  .tier-head {
+    padding: 14px 16px;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .tier-head.intimate { background: #2d6a4f; }
+  .tier-head.standard { background: #1a4f7a; }
+  .tier-head.mega { background: var(--accent); }
+  .tier-name { font-weight: 600; font-size: 14px; }
+  .tier-size { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+  .tier-body { padding: 14px 16px; background: var(--paper-warm); }
+  .tier-body p { font-size: 13px; color: var(--ink-muted); margin-bottom: 8px; }
+  .tier-body p:last-child { margin-bottom: 0; }
+  .tier-body strong { color: var(--ink); }
+
+  /* ─── ECONOMICS ─── */
+  .cpe-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px; margin: 20px 0;
+  }
+
+  /* ─── APPENDIX CHECKLIST ─── */
+  .checklist { list-style: none; margin: 12px 0; }
+  .checklist li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px; color: var(--ink-muted);
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-num {
+    background: var(--paper-mid); color: var(--ink-muted);
+    font-size: 11px; font-weight: 600;
+    min-width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .check-pass {
+    margin-left: auto; flex-shrink: 0;
+    font-size: 11px; color: var(--green); font-weight: 500;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    margin-top: 64px;
+    padding: 24px 0;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: var(--ink-faint);
+  }
+
+  /* ─── PRINT ─── */
+  @media print {
+    body { background: white; }
+    .cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .script-block { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    section + section { page-break-before: auto; }
+    .tier-head, .tier-head.intimate, .tier-head.standard, .tier-head.mega {
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ COVER ═══════════════ -->
+<div class="cover">
+  <div class="cover-eyebrow">0→1 Product Design Document · Category & Operations Leadership</div>
+  <h1><em>Build-A-Book</em><br>Corporate Volunteering Experience</h1>
+  <p class="cover-subtitle">Comprehensive Design, Engineering & Operational Specification</p>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><span class="cover-meta-label">Document Version</span><span class="cover-meta-value">1.0 — Production-Ready Draft</span></div>
+    <div class="cover-meta-item"><span class="cover-meta-label">Classification</span><span class="cover-meta-value">Internal — Leadership Review</span></div>
+    <div class="cover-meta-item"><span class="cover-meta-label">Discipline</span><span class="cover-meta-value">Experiential Design · Mechanical Engineering</span></div>
+    <div class="cover-meta-item"><span class="cover-meta-label">Date</span><span class="cover-meta-value">June 2026</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════ BODY ═══════════════ -->
+<div class="doc-body">
+
+  <!-- TOC -->
+  <nav class="toc" aria-label="Document contents">
+    <div class="toc-title">Contents</div>
+    <a href="#s1"><span class="toc-num">01</span> Executive Summary & Look and Feel</a>
+    <a href="#s2"><span class="toc-num">02</span> Experience Architecture & Rules of Play</a>
+    <a href="#s3"><span class="toc-num">03</span> Industrial Materials Spec Sheet</a>
+    <a href="#s4"><span class="toc-num">04</span> Global Host Facilitation Guide</a>
+    <a href="#s5"><span class="toc-num">05</span> User Journey Map</a>
+    <a href="#s6"><span class="toc-num">06</span> Scalability & Operational Mechanics</a>
+    <a href="#s7"><span class="toc-num">07</span> Impact & Unit Economics Metrics</a>
+    <a href="#sa"><span class="toc-num">A–C</span> Appendices</a>
+  </nav>
+
+  <!-- ═══ SECTION 1 ═══ -->
+  <section id="s1">
+    <div class="section-header">
+      <div class="section-num">01</div>
+      <div class="section-title-wrap">
+        <h2 class="section-title">Executive Summary & The Look and Feel</h2>
+        <p class="section-lead">Value proposition, sensory design, and the emotional architecture of the workstation</p>
+      </div>
+    </div>
+
+    <h3>Core Value Proposition</h3>
+    <p><strong>Build-A-Book</strong> is a structured, gamified corporate volunteering experience in which employee volunteers collaboratively assemble, personalise, and quality-inspect physical storybooks for donation to under-resourced primary schools, libraries, and literacy programs.</p>
+    <p>The activity bridges the widening gap between CSR intent and measurable real-world impact by converting a single two-hour volunteer session into a tangible, durable artifact delivering an estimated <strong>18–25 hours of child reading engagement</strong> per book produced. Unlike donation drives or check-writing philanthropy, Build-A-Book creates <strong>psychological ownership of impact.</strong></p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Dimension</th><th>Build-A-Book</th><th>Typical CSR Activity</th></tr></thead>
+        <tbody>
+          <tr><td class="td-highlight">Tangible Output</td><td>Physical book per team</td><td>Certificate, digital badge</td></tr>
+          <tr><td class="td-highlight">Child-hours per volunteer-hour</td><td><strong>9–12× multiplier</strong></td><td>Not typically measured</td></tr>
+          <tr><td class="td-highlight">Skill Activation</td><td>Roles mapped to job functions</td><td>Generic participation</td></tr>
+          <tr><td class="td-highlight">Repeatability</td><td>5 modular content variants</td><td>Single design</td></tr>
+          <tr><td class="td-highlight">Donation chain visibility</td><td>QR-coded to receiving school</td><td>Rarely tracked</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Sensory Design: The Workstation</h3>
+    <p>The workstation surface is a <strong>350 × 500mm kraft-board work mat</strong> printed with a subtle grid and the Build-A-Book wordmark in soy ink. Materials are arrayed in a precise, intentional layout designed to trigger a shift from corporate meeting-room mindset into a state of <em>maker's focus.</em></p>
+
+    <h4>What They See</h4>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Item</th><th>Specification</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td class="td-highlight">Signature Stack</td><td>Interior pages, face-down, bound with compostable kraft band</td><td>Creates anticipation</td></tr>
+          <tr><td class="td-highlight">Cover Board Sleeve</td><td>Illustrated cover in glassine protective sleeve</td><td>Signals premium quality</td></tr>
+          <tr><td class="td-highlight">Hardware Tray</td><td>90×60×20mm die-cut kraft, 3× chrome Chicago screws + alignment pin</td><td>Haptic precision cue</td></tr>
+          <tr><td class="td-highlight">Role Card</td><td>90×55mm, 400gsm, spot-UV iconography</td><td>Identity & accountability</td></tr>
+          <tr><td class="td-highlight">Micro-Stamp Set</td><td>2 foam stamps + cobalt blue soy inkpad, kraft pouch</td><td>Creative personalisation</td></tr>
+          <tr><td class="td-highlight">Sand Timer</td><td>30-second, turned-wood housing in team colour (5 variants)</td><td>Tactile urgency anchor</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Haptic Material Choices</h4>
+    <p>Every material is selected for deliberate sensory response: the cover board is <strong>330gsm uncoated natural white with soft-touch matte BOPP laminate</strong> — premium, but inviting rather than repellent. Interior pages are 100gsm woodfree uncoated with a slight tooth for stamp adhesion. Chicago screws are zinc alloy, mirror-polished — cool, weighty, satisfying to click together.</p>
+
+    <h4>Emotional Arc (Three Beats)</h4>
+    <div class="callout"><p><strong>Beat 1 — Intrigue → Capability:</strong> "This looks beautiful and precise. Can I actually do this?" → "Oh, I just did it."</p></div>
+    <div class="callout callout-blue"><p><strong>Beat 2 — Competition → Flow:</strong> Timed challenge creates urgency; role specialisation creates interdependence; scoring matrix creates investment without anxiety.</p></div>
+    <div class="callout callout-green"><p><strong>Beat 3 — Pride → Empathy:</strong> Holding the finished book — spine tight, pages aligned, personal stamp on the endpaper — triggers quiet pride, immediately redirected outward when the facilitator names the receiving school.</p></div>
+  </section>
+
+  <!-- ═══ SECTION 2 ═══ -->
+  <section id="s2">
+    <div class="section-header">
+      <div class="section-num">02</div>
+      <div class="section-title-wrap">
+        <h2 class="section-title">Experience Architecture & Rules of Play</h2>
+        <p class="section-lead">Game mechanics, roles, scoring, and the Wildcard constraint system</p>
+      </div>
+    </div>
+
+    <h3>Design Philosophy: Fun Theory Applied</h3>
+    <p>Three principles from behavioural game design underpin Build-A-Book:</p>
+    <p><strong>1. Voluntary participation creates commitment</strong> — volunteers choose their role from a constrained menu, generating ownership. <strong>2. Visible progress reduces anxiety</strong> — a public scoreboard and round timer keeps energy high without cutthroat competition. <strong>3. Meaningful constraints unlock creativity</strong> — the Wildcard system introduces productive disruption, converting assembly into problem-solving.</p>
+
+    <h3>Team Roles</h3>
+    <p>Teams of <strong>4–6 volunteers</strong> have five specialist roles. In teams of six, a Rover role activates.</p>
+    <div class="role-grid">
+      <div class="role-card">
+        <div class="role-icon">🔩</div>
+        <div class="role-name">The Binder</div>
+        <div class="role-function">Assembles the physical book spine using the BBFA-1 Chicago-screw mechanism; responsible for structural integrity</div>
+        <div class="role-mirror">Operations / Engineering</div>
+      </div>
+      <div class="role-card">
+        <div class="role-icon">🖊️</div>
+        <div class="role-name">The Illustrator</div>
+        <div class="role-function">Personalises endpapers using the micro-stamp set; adds the team dedication message in the designated field</div>
+        <div class="role-mirror">Creative / Marketing</div>
+      </div>
+      <div class="role-card">
+        <div class="role-icon">📖</div>
+        <div class="role-name">The Narrator</div>
+        <div class="role-function">Reads each page proof aloud during Round 2 for quality verification; catches content sequence errors</div>
+        <div class="role-mirror">Communications / Legal</div>
+      </div>
+      <div class="role-card">
+        <div class="role-icon">🔍</div>
+        <div class="role-name">The Inspector</div>
+        <div class="role-function">Applies the 12-point Quality Checklist before the book is sealed; the only person authorised to reject a book</div>
+        <div class="role-mirror">Quality / Risk / Compliance</div>
+      </div>
+      <div class="role-card">
+        <div class="role-icon">📦</div>
+        <div class="role-name">The Dispatcher</div>
+        <div class="role-function">Packages the finished book, applies the QR destination label, and places it in the team output box</div>
+        <div class="role-mirror">Logistics / Project Mgmt</div>
+      </div>
+      <div class="role-card" style="border-style: dashed;">
+        <div class="role-icon">⚡</div>
+        <div class="role-name">The Rover <em style="font-size:11px; color: var(--ink-faint);">(6-person only)</em></div>
+        <div class="role-function">Floats between roles; activated when a Wildcard is drawn; can perform any function at any time</div>
+        <div class="role-mirror">Generalist / CHRO Proxy</div>
+      </div>
+    </div>
+
+    <h3>Timed Multi-Round Challenge</h3>
+    <p>Total session runtime: <strong>90 minutes.</strong> Competitive time: <strong>52 minutes.</strong></p>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-round">Round 0</div>
+        <div class="timeline-name">Orientation & Kit Inspection</div>
+        <div class="timeline-desc">Host explains rules; teams verify kit completeness against the manifest card.</div>
+        <div class="timeline-meta"><span class="timeline-pill pill-time">8 min</span><span class="timeline-pill pill-pts">No pts (−5 penalty per unflagged missing item)</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-round">Round 1</div>
+        <div class="timeline-name">The Collation Sprint</div>
+        <div class="timeline-desc">Teams correctly sort, sequence, and orient all interior signatures in page order.</div>
+        <div class="timeline-meta"><span class="timeline-pill pill-time">12 min</span><span class="timeline-pill pill-pts">20 pts base</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-round">Round 2</div>
+        <div class="timeline-name">The Narration Pass</div>
+        <div class="timeline-desc">Narrator reads each page proof aloud; errors logged on the tally strip.</div>
+        <div class="timeline-meta"><span class="timeline-pill pill-time">10 min</span><span class="timeline-pill pill-pts">15 pts base</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-round">Round 3</div>
+        <div class="timeline-name">The Binding Challenge</div>
+        <div class="timeline-desc">Binder assembles the spine mechanism using BBFA-1 hardware. <strong>Wildcard drawn at start.</strong></div>
+        <div class="timeline-meta"><span class="timeline-pill pill-time">15 min</span><span class="timeline-pill pill-pts">30 pts base</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-round">Round 4</div>
+        <div class="timeline-name">The Personalisation Window</div>
+        <div class="timeline-desc">Illustrator stamps endpaper; team writes dedication; Dispatcher preps donation envelope.</div>
+        <div class="timeline-meta"><span class="timeline-pill pill-time">8 min</span><span class="timeline-pill pill-pts">15 pts base</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-round">Round 5</div>
+        <div class="timeline-name">Quality Lock & Dispatch</div>
+        <div class="timeline-desc">Inspector runs 12-point QC checklist; Dispatcher seals and labels the book for donation.</div>
+        <div class="timeline-meta"><span class="timeline-pill pill-time">7 min</span><span class="timeline-pill pill-pts">20 pts base</span></div>
+      </div>
+    </div>
+
+    <h3>Scoring Matrix: Speed × Quality</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>QC Score (/12)</th>
+            <th>Completed on time</th>
+            <th>1–3 min late</th>
+            <th>&gt;3 min late</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="td-highlight">12/12 Perfect</td><td><strong>100 pts</strong></td><td>85 pts</td><td>70 pts</td></tr>
+          <tr><td class="td-highlight">10–11 Excellent</td><td>85 pts</td><td>72 pts</td><td>58 pts</td></tr>
+          <tr><td class="td-highlight">8–9 Good</td><td>65 pts</td><td>55 pts</td><td>42 pts</td></tr>
+          <tr><td class="td-highlight">6–7 Pass</td><td>45 pts</td><td>35 pts</td><td>22 pts</td></tr>
+          <tr><td class="td-highlight">&lt;6 Redo</td><td colspan="3">Book must be re-inspected; −10 pts per reinspection cycle</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px; color: var(--ink-muted)"><strong>Tiebreaker:</strong> In the event of equal points, the team whose Inspector certified first wins — creating end-stage urgency without compromising quality.</p>
+
+    <h3>The Wildcard Constraint System</h3>
+    <p>At the start of Round 3, the facilitator draws one <strong>Wildcard Envelope</strong> per team from the shuffled deck. Wildcards add fun, not frustration — none prevent completion.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Card</th><th>Constraint</th><th>Strategic Response Required</th></tr></thead>
+        <tbody>
+          <tr><td class="td-highlight">The Silent Round</td><td>Binder may not speak during Round 3</td><td>Team develops non-verbal cues</td></tr>
+          <tr><td class="td-highlight">Left-Hand Only</td><td>Illustrator stamps with non-dominant hand</td><td>Slows personalisation; tests patience</td></tr>
+          <tr><td class="td-highlight">The Swap</td><td>Binder and Inspector swap roles for Round 3 only</td><td>Tests cross-training</td></tr>
+          <tr><td class="td-highlight">Time Bandit</td><td>2 minutes deducted from remaining time</td><td>Forces ruthless prioritisation</td></tr>
+          <tr><td class="td-highlight">The Gift</td><td>Team receives an extra 30-second sand timer</td><td>Strategic advantage; morale boost</td></tr>
+          <tr><td class="td-highlight">Double Dedication</td><td>Dedication written in two languages</td><td>Adds cultural creativity layer</td></tr>
+          <tr><td class="td-highlight">The Audit</td><td>Neighbouring team's Inspector must co-sign QC sheet</td><td>Introduces inter-team cooperation</td></tr>
+          <tr><td class="td-highlight">Golden Book</td><td>12/12 QC earns 20 bonus pts</td><td>Raises stakes on quality to the wire</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 3 ═══ -->
+  <section id="s3">
+    <div class="section-header">
+      <div class="section-num">03</div>
+      <div class="section-title-wrap">
+        <h2 class="section-title">Industrial Materials Spec Sheet</h2>
+        <p class="section-lead">Engineering-grade specifications for paper, binding mechanics, and packaging</p>
+      </div>
+    </div>
+
+    <h3>3.1 Interior Signature Sheets</h3>
+    <div class="spec-block">
+      <div class="spec-title">Paper Specification — Interior Signatures</div>
+      <div class="spec-line"><span class="spec-key">Stock Grade</span><span class="spec-val">Mondi Rotatrim 100 or equiv. woodfree uncoated</span></div>
+      <div class="spec-line"><span class="spec-key">Basis Weight</span><span class="spec-val">100 gsm</span></div>
+      <div class="spec-line"><span class="spec-key">Caliper</span><span class="spec-val">115–120 µm</span></div>
+      <div class="spec-line"><span class="spec-key">Finish</span><span class="spec-val">Uncoated, machine-finished (MF)</span></div>
+      <div class="spec-line"><span class="spec-key">Grain Direction</span><span class="spec-val">⚠ LONG GRAIN, parallel to spine — mandatory</span></div>
+      <div class="spec-line"><span class="spec-key">Opacity</span><span class="spec-val">≥90% (ISO 2471)</span></div>
+      <div class="spec-line"><span class="spec-key">Whiteness</span><span class="spec-val">≥145 CIE (ISO 11475) — warm white</span></div>
+      <div class="spec-line"><span class="spec-key">Print Method</span><span class="spec-val">Offset litho, 4-colour CMYK — ISO Coated v2 300%</span></div>
+      <div class="spec-line"><span class="spec-key">Page Count</span><span class="spec-val">32 pages (8× 4-page folded signatures)</span></div>
+    </div>
+
+    <h3>3.2 Cover Board</h3>
+    <div class="spec-block">
+      <div class="spec-title">Paper Specification — Cover Board</div>
+      <div class="spec-line"><span class="spec-key">Stock Grade</span><span class="spec-val">GC1 Folding Box Board (FBB) / Invercote G equiv.</span></div>
+      <div class="spec-line"><span class="spec-key">Basis Weight</span><span class="spec-val">330 gsm</span></div>
+      <div class="spec-line"><span class="spec-key">Caliper</span><span class="spec-val">400 µm ± 15 µm</span></div>
+      <div class="spec-line"><span class="spec-key">Outer Face Finish</span><span class="spec-val">Soft-touch matte BOPP laminate, 15µm — abrasion resistance ≥500 Taber cycles (ASTM D4060)</span></div>
+      <div class="spec-line"><span class="spec-key">Inner Face</span><span class="spec-val">Unlaminated FBB, uncoated</span></div>
+      <div class="spec-line"><span class="spec-key">Grain Direction</span><span class="spec-val">⚠ LONG GRAIN, parallel to spine — mandatory</span></div>
+      <div class="spec-line"><span class="spec-key">Humidity Resistance</span><span class="spec-val">Resists bow up to 80% RH</span></div>
+      <div class="spec-line"><span class="spec-key">Hole Specification</span><span class="spec-val">3× pre-punched, ⌀5.5mm, pitch 50mm c-to-c</span></div>
+      <div class="spec-line"><span class="spec-key">Print Bleed / Safe Zone</span><span class="spec-val">3mm bleed / 5mm safe zone from trim</span></div>
+    </div>
+
+    <h3>3.3 Binding Mechanism: BBFA-1 Tool-Less Chicago Screw System</h3>
+    <p>The <strong>Build-A-Book Fastener Assembly (BBFA-1)</strong> is a customised Chicago screw redesigned for tool-less hand assembly. The standard design requires a screwdriver; the BBFA-1 uses a <strong>knurled-grip head</strong> tightened finger-tight to a defined torque threshold.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Specification</th><th>Material</th><th>Finish</th></tr></thead>
+        <tbody>
+          <tr><td class="td-highlight">Screw Post (Barrel)</td><td>OD 5.0mm ±0.05mm / ID 2.5mm / L 12mm</td><td>ZA-8 zinc alloy die-cast</td><td>Mirror chrome, RoHS</td></tr>
+          <tr><td class="td-highlight">Screw Cap (Head)</td><td>⌀10mm / H 4mm / Knurl pitch 0.5mm</td><td>ZA-8 zinc alloy die-cast</td><td>Mirror chrome, RoHS</td></tr>
+          <tr><td class="td-highlight">Thread</td><td>M2.5 × 0.45mm metric fine</td><td>—</td><td>—</td></tr>
+          <tr><td class="td-highlight">Torque to Seat</td><td>0.15–0.20 N·m (two-finger pinch)</td><td>—</td><td>—</td></tr>
+          <tr><td class="td-highlight">Clamping Force</td><td>180–220 N axial at seating</td><td>—</td><td>Spring-washer preload</td></tr>
+          <tr><td class="td-highlight">Stack Capacity</td><td>3.5mm–11mm (covers 32pp @ 100gsm + 400µm cover)</td><td>—</td><td>—</td></tr>
+          <tr><td class="td-highlight">Peel Force Retention</td><td>≥45 N (ASTM F606 modified)</td><td>—</td><td>Prevents pull-out under child use</td></tr>
+          <tr><td class="td-highlight">Alignment Pin</td><td>2.0mm OD × 15mm smooth shank</td><td>SS-304 stainless</td><td>Natural</td></tr>
+          <tr><td class="td-highlight">Child Safety</td><td>All edges radius ≥0.5mm; no projections (EN 71-1)</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Fatigue & Durability Validation</h4>
+    <div class="callout callout-green">
+      <p>BBFA-1 validated to withstand: <strong>45 N peel force</strong> (child bending book fully open); <strong>80 N shear force</strong> (book dropped spine-first); <strong>2,000 open/close cycles</strong> at 180° without measurable loosening. Exceeds minimum threshold for 40–60 child users over a 24-month school library loan cycle.</p>
+    </div>
+
+    <h3>3.4 Packaging: The Workshop Box</h3>
+    <div class="spec-block">
+      <div class="spec-title">Primary Packaging — Workshop Box (per team kit)</div>
+      <div class="spec-line"><span class="spec-key">Construction</span><span class="spec-val">B-flute single-wall corrugated, 150/112/150 gsm liner/flute/liner</span></div>
+      <div class="spec-line"><span class="spec-key">Board Grade</span><span class="spec-val">Smurfit Kappa T230B equiv.; burst ≥340 kPa (Mullen)</span></div>
+      <div class="spec-line"><span class="spec-key">Assembled Internal Dims</span><span class="spec-val">360 × 260 × 80mm</span></div>
+      <div class="spec-line"><span class="spec-key">Flat-pack Dims</span><span class="spec-val">360 × 520 × 8mm</span></div>
+      <div class="spec-line"><span class="spec-key">Closure</span><span class="spec-val">Interlocking tuck-end flaps; no adhesive; single kraft tape seal for shipping</span></div>
+      <div class="spec-line"><span class="spec-key">Moisture Barrier</span><span class="spec-val">8gsm clay-barrier inner coating; 85% RH resistance ≥72 hr (TAPPI T557)</span></div>
+      <div class="spec-line"><span class="spec-key">Sustainable Creds</span><span class="spec-val">≥80% recycled fibre; fully recyclable; no exterior laminate</span></div>
+    </div>
+
+    <div class="spec-block">
+      <div class="spec-title">Master Carton — Shipping (10 kits per carton)</div>
+      <div class="spec-line"><span class="spec-key">Construction</span><span class="spec-val">C-flute double-wall corrugated</span></div>
+      <div class="spec-line"><span class="spec-key">Board Grade</span><span class="spec-val">Smurfit Kappa BC250C; ECT ≥9.0 kN/m</span></div>
+      <div class="spec-line"><span class="spec-key">Gross Weight (10 kits)</span><span class="spec-val">≤12 kg (target 11.4 kg) — under standard courier 15kg tier</span></div>
+      <div class="spec-line"><span class="spec-key">Palletisation</span><span class="spec-val">48× master cartons per EUR-1 pallet (1200 × 800mm)</span></div>
+      <div class="spec-line"><span class="spec-key">Stacking Strength</span><span class="spec-val">≥4,500 N top-to-bottom; 6 pallet tier clearance</span></div>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 4 ═══ -->
+  <section id="s4">
+    <div class="section-header">
+      <div class="section-num">04</div>
+      <div class="section-title-wrap">
+        <h2 class="section-title">Global Host Facilitation Guide</h2>
+        <p class="section-lead">Foolproof playbook, scripting, and the troubleshooting matrix</p>
+      </div>
+    </div>
+
+    <h3>4.1 Pre-Event Setup Checklist</h3>
+    <p>Setup time required: <strong>45 minutes for up to 20 teams.</strong> Setup crew: 1 person per 10 tables.</p>
+    <div style="background: var(--paper-warm); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 8px 0; margin: 16px 0;">
+      <ul class="checklist">
+        <li><span class="check-num">1</span>Tables in clusters of 4–6 chairs; no table faces a wall (teams must see each other)</li>
+        <li><span class="check-num">2</span>One sealed Workshop Box at each team's table</li>
+        <li><span class="check-num">3</span>Scoreboard visible to all teams (whiteboard or projected digital template)</li>
+        <li><span class="check-num">4</span>Host has: Wildcard Deck (shuffled), Host Timer, Spare Parts Bag</li>
+        <li><span class="check-num">5</span>Donation destination displayed: school name + location + photo (one per table)</li>
+        <li><span class="check-num">6</span>QR destination labels printed and scan-verified (one per team kit)</li>
+        <li><span class="check-num">7</span>Sand timers synchronised to same orientation before guests arrive</li>
+        <li><span class="check-num">8</span>QC checklists in host's possession, ready to distribute to Inspectors during R0</li>
+      </ul>
+    </div>
+
+    <h3>4.2 The Hook — First 2 Minutes</h3>
+    <div class="script-block">
+      <p class="stage-dir"><em>[Stand centre-front, timer not yet started, boxes still sealed. Let the silence build for 3 seconds after you finish walking to position.]</em></p>
+      <p><strong>"Welcome. Before we do anything else, I want you to look at the box in front of you. Don't open it yet."</strong></p>
+      <p class="stage-dir"><em>[Pause 3 seconds. Let the silence work.]</em></p>
+      <p><strong>"Inside that box is a book. Not a finished book — the raw materials for one. And in the next 90 minutes, your team is going to build it, personalise it, and quality-inspect it. Then we're going to put it in a delivery crate and ship it to [SCHOOL NAME] in [LOCATION]. A child who may never have owned a book will hold this specific one, with your handwriting inside it."</strong></p>
+      <p class="stage-dir"><em>[Pause 2 seconds.]</em></p>
+      <p><strong>"There are no experts in this room. There are no instructions beyond your role card and what I'm about to tell you. The only real rule is this: the Inspector on your team has final say. If they reject the book, you rebuild. Their job is the child, not the clock."</strong></p>
+      <p><strong>"Now — find your role card. Binders, raise your hand."</strong> <em class="stage-dir">[Wait for hands.]</em> <strong>"Good. Inspectors — I will hand you the QC checklist in Round 5. Guard it."</strong></p>
+      <p><strong>"Okay. On my mark — open your boxes."</strong></p>
+    </div>
+
+    <h3>4.3 The Impact Debrief — Last 5 Minutes</h3>
+    <div class="script-block">
+      <p class="stage-dir"><em>[All books sealed and in output crates. Scoreboard final. Room quiet. Walk to where the output crates are visible to the room.]</em></p>
+      <p><strong>"Will everyone please pick up the book your team just made."</strong></p>
+      <p class="stage-dir"><em>[Wait for everyone to be holding their book.]</em></p>
+      <p><strong>"Notice how it feels. The spine is tight. The pages are flush. You made that — in under an hour, in a conference room, without being a bookbinder."</strong></p>
+      <p class="stage-dir"><em>[Pause 4 seconds.]</em></p>
+      <p><strong>"These books are going to [SCHOOL NAME]. There are currently [X] children enrolled there. Their library has [Y] books — most donated years ago, falling apart. Today, you've added [Z total books] to that library. That's [calculated hours] of potential reading time. We track that number. In eight weeks, you'll receive an update from the school."</strong></p>
+      <p><strong>"I'm going to ask you one question. Sit with it before you answer. Don't think about the score."</strong></p>
+      <p><strong>"If the child who receives your specific book reads it once a week for a year — what do you hope it does for them?"</strong></p>
+      <p class="stage-dir"><em>[Allow 60 seconds of silence or quiet table conversation. Do not fill the silence. Then collect NPS proxy cards.]</em></p>
+    </div>
+
+    <h3>4.4 Troubleshooting Matrix</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Scenario</th><th>Likely Cause</th><th>Host Response</th><th>Prevention</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="trouble-scenario">Team &gt;5 min behind pace</td>
+            <td>Binder struggling with hardware; Wildcard compounding issues</td>
+            <td>Approach quietly; demonstrate finger-torque technique on a demo screw from Spare Parts Bag; do not take over</td>
+            <td>Practice binding yourself 3× before every event</td>
+          </tr>
+          <tr>
+            <td class="trouble-scenario">Missing hardware in kit</td>
+            <td>Packing error; insert shifted in transit</td>
+            <td>Pull from Spare Parts Bag (6× BBFA-1 per bag); log via kit incident QR code</td>
+            <td>Run manifest check against every box during setup</td>
+          </tr>
+          <tr>
+            <td class="trouble-scenario">Inspector fails book; team demoralised</td>
+            <td>QC checklist misunderstood as punitive</td>
+            <td>Clarify: a rejection is not a failure — reinspect starts fresh; buffer time is built for this</td>
+            <td>Brief Inspectors separately during R0 on "pass/fail, not judgment" framing</td>
+          </tr>
+          <tr>
+            <td class="trouble-scenario">Wildcard causes conflict</td>
+            <td>"The Swap" read as punitive, not playful</td>
+            <td>Reframe aloud to whole room: "This is the most interesting 15 minutes of your day." Offer re-draw if genuinely distressing</td>
+            <td>Read all Wildcards aloud to whole room, not just the receiving team</td>
+          </tr>
+          <tr>
+            <td class="trouble-scenario">Virtual/hybrid team can't sync</td>
+            <td>Latency on stamping/narration rounds</td>
+            <td>Virtual teams use digital stamp overlay (in digital kit); Narrator records 60-sec voice memo</td>
+            <td>Tech check 30 min before event; test digital kit end-to-end</td>
+          </tr>
+          <tr>
+            <td class="trouble-scenario">Accessibility need identified</td>
+            <td>Physical dexterity challenges with binding hardware</td>
+            <td>Rover role activates as default; reassign Binder; no participant sits out</td>
+            <td>Pre-event form captures needs; host briefed in advance</td>
+          </tr>
+          <tr>
+            <td class="trouble-scenario">Donation destination unknown</td>
+            <td>QR label error; last-minute school change</td>
+            <td>Use backup script: "This book will reach one of [NGO Partner]'s schools in [Region]" — never leave it unnamed</td>
+            <td>Confirm destination 48 hrs before event with programme manager</td>
+          </tr>
+          <tr>
+            <td class="trouble-scenario">Final scoreboard tied</td>
+            <td>Simultaneous QC completion</td>
+            <td>Check Inspector certification timestamp; earliest stamp wins; if still tied, draw a Wildcard as arbiter</td>
+            <td>Announce tiebreaker rule explicitly during R0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 5 ═══ -->
+  <section id="s5">
+    <div class="section-header">
+      <div class="section-num">05</div>
+      <div class="section-title-wrap">
+        <h2 class="section-title">User Journey Map</h2>
+        <p class="section-lead">End-to-end player journey from room entry to impact realisation</p>
+      </div>
+    </div>
+
+    <div class="flow-wrap">
+      <svg class="flow-svg" viewBox="0 0 760 1380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Build-A-Book volunteer journey flowchart from arrival to impact realisation">
+        <title>Build-A-Book User Journey Map</title>
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#9e9890"/>
+          </marker>
+          <marker id="arr-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#c4531a"/>
+          </marker>
+          <marker id="arr-green" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#2d6a4f"/>
+          </marker>
+        </defs>
+        <style>
+          .fnode { stroke-width: 1.5; }
+          .fnlabel { font-family: 'DM Sans', sans-serif; font-size: 12px; fill: #1a1714; }
+          .fnlabel-sm { font-family: 'DM Sans', sans-serif; font-size: 10.5px; fill: #5c5651; }
+          .fnlabel-white { font-family: 'DM Sans', sans-serif; font-size: 12px; fill: #faf8f4; font-weight: 500; }
+          .fconn { fill: none; stroke: #9e9890; stroke-width: 1.5; marker-end: url(#arr); }
+          .fconn-accent { fill: none; stroke: #c4531a; stroke-width: 1.5; marker-end: url(#arr-accent); stroke-dasharray: 4 3; }
+          .fconn-green { fill: none; stroke: #2d6a4f; stroke-width: 1.5; marker-end: url(#arr-green); }
+          .phase-label { font-family: 'DM Sans', sans-serif; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; fill: #9e9890; font-weight: 600; }
+        </style>
+
+        <!-- Phase labels -->
+        <text x="18" y="46" class="phase-label">Arrival</text>
+        <text x="18" y="152" class="phase-label">Orientation</text>
+        <text x="18" y="302" class="phase-label">R0</text>
+        <text x="18" y="430" class="phase-label">R1–R2</text>
+        <text x="18" y="588" class="phase-label">R3</text>
+        <text x="18" y="726" class="phase-label">R4–R5</text>
+        <text x="18" y="940" class="phase-label">Dispatch</text>
+        <text x="18" y="1080" class="phase-label">Debrief</text>
+        <text x="18" y="1260" class="phase-label">Impact</text>
+
+        <!-- Phase dividers -->
+        <line x1="100" y1="60" x2="740" y2="60" stroke="#e8e1d4" stroke-width="1"/>
+        <line x1="100" y1="165" x2="740" y2="165" stroke="#e8e1d4" stroke-width="1"/>
+        <line x1="100" y1="322" x2="740" y2="322" stroke="#e8e1d4" stroke-width="1"/>
+        <line x1="100" y1="450" x2="740" y2="450" stroke="#e8e1d4" stroke-width="1"/>
+        <line x1="100" y1="608" x2="740" y2="608" stroke="#e8e1d4" stroke-width="1"/>
+        <line x1="100" y1="750" x2="740" y2="750" stroke="#e8e1d4" stroke-width="1"/>
+        <line x1="100" y1="960" x2="740" y2="960" stroke="#e8e1d4" stroke-width="1"/>
+        <line x1="100" y1="1100" x2="740" y2="1100" stroke="#e8e1d4" stroke-width="1"/>
+        <line x1="100" y1="1280" x2="740" y2="1280" stroke="#e8e1d4" stroke-width="1"/>
+
+        <!-- ─── ARRIVAL ─── -->
+        <!-- Start node -->
+        <ellipse cx="380" cy="100" rx="130" ry="26" fill="#1a1714" class="fnode"/>
+        <text x="380" y="98" text-anchor="middle" class="fnlabel-white">🚶 Volunteer Arrives</text>
+        <text x="380" y="112" text-anchor="middle" class="fnlabel-sm" fill="#9e9890">/ Joins Virtual Call</text>
+
+        <!-- Scan QR -->
+        <line x1="380" y1="126" x2="380" y2="148" class="fconn"/>
+        <rect x="260" y="148" width="240" height="40" rx="6" fill="#f2ede4" stroke="#c4531a" stroke-width="1.5"/>
+        <text x="380" y="163" text-anchor="middle" class="fnlabel">Scans welcome QR code</text>
+        <text x="380" y="177" text-anchor="middle" class="fnlabel-sm">Sees school destination photo</text>
+
+        <!-- Sit at workstation -->
+        <line x1="380" y1="188" x2="380" y2="210" class="fconn"/>
+        <rect x="270" y="210" width="220" height="40" rx="6" fill="#f2ede4" stroke="#d3d1c7" stroke-width="1"/>
+        <text x="380" y="225" text-anchor="middle" class="fnlabel">Sits at workstation</text>
+        <text x="380" y="239" text-anchor="middle" class="fnlabel-sm">Spots sealed box + role card</text>
+
+        <!-- Role decision diamond -->
+        <line x1="380" y1="250" x2="380" y2="278" class="fconn"/>
+        <polygon points="380,278 450,308 380,338 310,308" fill="#faf8f4" stroke="#9e9890" stroke-width="1.5"/>
+        <text x="380" y="305" text-anchor="middle" class="fnlabel">Role pre-assigned?</text>
+
+        <!-- YES path -->
+        <line x1="450" y1="308" x2="560" y2="308" class="fconn"/>
+        <text x="470" y="302" class="fnlabel-sm">Yes</text>
+
+        <!-- NO path -->
+        <line x1="380" y1="338" x2="380" y2="360" class="fconn"/>
+        <text x="390" y="356" class="fnlabel-sm">No</text>
+        <rect x="270" y="360" width="220" height="34" rx="6" fill="#fef6e4" stroke="#8a5c0a" stroke-width="1"/>
+        <text x="380" y="378" text-anchor="middle" class="fnlabel">Self-selects from available roles</text>
+
+        <!-- Both converge -->
+        <rect x="500" y="287" width="160" height="42" rx="6" fill="#f2ede4" stroke="#d3d1c7" stroke-width="1"/>
+        <text x="580" y="302" text-anchor="middle" class="fnlabel">Reads role card</text>
+        <text x="580" y="318" text-anchor="middle" class="fnlabel-sm">30 seconds</text>
+
+        <line x1="380" y1="394" x2="380" y2="416" class="fconn"/>
+        <line x1="380" y1="416" x2="500" y2="416" stroke="#9e9890" stroke-width="1.5"/>
+        <line x1="500" y1="416" x2="500" y2="329" class="fconn"/>
+
+        <!-- Host hook -->
+        <rect x="250" y="430" width="260" height="48" rx="8" fill="#c4531a"/>
+        <text x="380" y="449" text-anchor="middle" class="fnlabel-white" style="font-weight:600;">HOST: The Hook</text>
+        <text x="380" y="465" text-anchor="middle" class="fnlabel-sm" fill="rgba(250,248,244,0.7)">2-minute script — room silent</text>
+
+        <!-- R0 -->
+        <line x1="380" y1="478" x2="380" y2="500" class="fconn"/>
+        <rect x="250" y="500" width="260" height="40" rx="6" fill="#f2ede4" stroke="#d3d1c7" stroke-width="1"/>
+        <text x="380" y="517" text-anchor="middle" class="fnlabel">📦 R0: Kit Unboxing</text>
+        <text x="380" y="531" text-anchor="middle" class="fnlabel-sm">Team manifest check (8 min)</text>
+
+        <!-- Kit complete diamond -->
+        <line x1="380" y1="540" x2="380" y2="562" class="fconn"/>
+        <polygon points="380,562 440,588 380,614 320,588" fill="#faf8f4" stroke="#9e9890" stroke-width="1.5"/>
+        <text x="380" y="585" text-anchor="middle" class="fnlabel">Kit complete?</text>
+
+        <!-- Missing items -->
+        <line x1="320" y1="588" x2="200" y2="588" class="fconn-accent"/>
+        <text x="253" y="582" class="fnlabel-sm" fill="#c4531a">Missing</text>
+        <rect x="110" y="572" width="90" height="32" rx="5" fill="#f5ede6" stroke="#c4531a" stroke-width="1"/>
+        <text x="155" y="585" text-anchor="middle" class="fnlabel" fill="#c4531a" style="font-size:11px;">Spare Parts</text>
+        <text x="155" y="597" text-anchor="middle" class="fnlabel-sm" fill="#c4531a">Bag deployed</text>
+
+        <!-- Round 1 -->
+        <line x1="380" y1="614" x2="380" y2="636" class="fconn"/>
+        <text x="390" y="631" class="fnlabel-sm">Complete</text>
+        <rect x="250" y="636" width="260" height="40" rx="6" fill="#f2ede4" stroke="#d3d1c7" stroke-width="1"/>
+        <text x="380" y="653" text-anchor="middle" class="fnlabel">⚡ R1: Collation Sprint</text>
+        <text x="380" y="667" text-anchor="middle" class="fnlabel-sm">Sort &amp; sequence signatures (12 min)</text>
+
+        <!-- Round 2 -->
+        <line x1="380" y1="676" x2="380" y2="696" class="fconn"/>
+        <rect x="250" y="696" width="260" height="40" rx="6" fill="#f2ede4" stroke="#d3d1c7" stroke-width="1"/>
+        <text x="380" y="713" text-anchor="middle" class="fnlabel">📖 R2: Narration Pass</text>
+        <text x="380" y="727" text-anchor="middle" class="fnlabel-sm">Error logging; page verification (10 min)</text>
+
+        <!-- Wildcard -->
+        <line x1="380" y1="736" x2="380" y2="756" class="fconn"/>
+        <rect x="250" y="756" width="260" height="40" rx="6" fill="#1a1714"/>
+        <text x="380" y="773" text-anchor="middle" class="fnlabel-white">🃏 Wildcard Envelope Drawn</text>
+        <text x="380" y="787" text-anchor="middle" class="fnlabel-sm" fill="rgba(250,248,244,0.6)">Constraint activated for R3</text>
+
+        <!-- Round 3 -->
+        <line x1="380" y1="796" x2="380" y2="816" class="fconn"/>
+        <rect x="250" y="816" width="260" height="40" rx="6" fill="#f2ede4" stroke="#d3d1c7" stroke-width="1"/>
+        <text x="380" y="833" text-anchor="middle" class="fnlabel">🔩 R3: Binding Challenge</text>
+        <text x="380" y="847" text-anchor="middle" class="fnlabel-sm">BBFA-1 assembly under Wildcard (15 min)</text>
+
+        <!-- Binding seated? -->
+        <line x1="380" y1="856" x2="380" y2="876" class="fconn"/>
+        <polygon points="380,876 450,906 380,936 310,906" fill="#faf8f4" stroke="#9e9890" stroke-width="1.5"/>
+        <text x="380" y="903" text-anchor="middle" class="fnlabel">Binding seated?</text>
+
+        <!-- No: retry -->
+        <line x1="450" y1="906" x2="580" y2="906" class="fconn-accent"/>
+        <text x="504" y="900" class="fnlabel-sm" fill="#c4531a">No</text>
+        <rect x="580" y="888" width="110" height="36" rx="5" fill="#f5ede6" stroke="#c4531a" stroke-width="1"/>
+        <text x="635" y="903" text-anchor="middle" class="fnlabel" style="font-size:11px;" fill="#c4531a">Re-attempt</text>
+        <text x="635" y="915" text-anchor="middle" class="fnlabel-sm" fill="#c4531a">(host demos)</text>
+        <line x1="635" y1="924" x2="635" y2="950" stroke="#c4531a" stroke-width="1.5"/>
+        <line x1="635" y1="950" x2="450" y2="950" stroke="#c4531a" stroke-width="1.5"/>
+        <line x1="450" y1="950" x2="450" y2="906" class="fconn-accent"/>
+
+        <!-- Round 4 -->
+        <line x1="380" y1="936" x2="380" y2="960" class="fconn"/>
+        <text x="353" y="956" class="fnlabel-sm">Yes</text>
+        <rect x="250" y="960" width="260" height="40" rx="6" fill="#f2ede4" stroke="#d3d1c7" stroke-width="1"/>
+        <text x="380" y="977" text-anchor="middle" class="fnlabel">🎨 R4: Personalisation</text>
+        <text x="380" y="991" text-anchor="middle" class="fnlabel-sm">Stamps + dedication (8 min)</text>
+
+        <!-- Round 5 QC -->
+        <line x1="380" y1="1000" x2="380" y2="1020" class="fconn"/>
+        <rect x="250" y="1020" width="260" height="40" rx="6" fill="#f2ede4" stroke="#d3d1c7" stroke-width="1"/>
+        <text x="380" y="1037" text-anchor="middle" class="fnlabel">🔍 R5: Quality Lock</text>
+        <text x="380" y="1051" text-anchor="middle" class="fnlabel-sm">Inspector 12-point QC (7 min)</text>
+
+        <!-- QC Pass? -->
+        <line x1="380" y1="1060" x2="380" y2="1082" class="fconn"/>
+        <polygon points="380,1082 450,1108 380,1134 310,1108" fill="#faf8f4" stroke="#9e9890" stroke-width="1.5"/>
+        <text x="380" y="1105" text-anchor="middle" class="fnlabel">QC ≥ 6/12?</text>
+
+        <!-- Fail loop -->
+        <line x1="440" y1="1108" x2="560" y2="1108" class="fconn-accent"/>
+        <text x="490" y="1102" class="fnlabel-sm" fill="#c4531a">Fail (−10 pts)</text>
+        <rect x="560" y="1090" width="100" height="36" rx="5" fill="#f5ede6" stroke="#c4531a" stroke-width="1"/>
+        <text x="610" y="1105" text-anchor="middle" class="fnlabel" style="font-size:11px;" fill="#c4531a">Reinspect</text>
+        <text x="610" y="1117" text-anchor="middle" class="fnlabel-sm" fill="#c4531a">(buffer time)</text>
+        <line x1="610" y1="1126" x2="610" y2="1150" stroke="#c4531a" stroke-width="1.5"/>
+        <line x1="610" y1="1150" x2="450" y2="1150" stroke="#c4531a" stroke-width="1.5"/>
+        <line x1="450" y1="1150" x2="450" y2="1108" class="fconn-accent"/>
+
+        <!-- Dispatch -->
+        <line x1="380" y1="1134" x2="380" y2="1154" class="fconn"/>
+        <text x="353" y="1151" class="fnlabel-sm">Pass</text>
+        <rect x="250" y="1154" width="260" height="40" rx="6" fill="#e8f5ee" stroke="#2d6a4f" stroke-width="1.5"/>
+        <text x="380" y="1171" text-anchor="middle" class="fnlabel" fill="#1a5c38">📦 Book Sealed &amp; Dispatched</text>
+        <text x="380" y="1185" text-anchor="middle" class="fnlabel-sm" fill="#2d6a4f">QR label applied; placed in crate</text>
+
+        <!-- Scoreboard -->
+        <line x1="380" y1="1194" x2="380" y2="1214" class="fconn"/>
+        <rect x="250" y="1214" width="260" height="34" rx="6" fill="#1a1714"/>
+        <text x="380" y="1229" text-anchor="middle" class="fnlabel-white">🏆 Scoreboard Final + Winner</text>
+        <text x="380" y="1243" text-anchor="middle" class="fnlabel-sm" fill="rgba(250,248,244,0.55)">NPS proxy card completed</text>
+
+        <!-- Debrief -->
+        <line x1="380" y1="1248" x2="380" y2="1268" class="fconn"/>
+        <rect x="250" y="1268" width="260" height="48" rx="8" fill="#c4531a"/>
+        <text x="380" y="1288" text-anchor="middle" class="fnlabel-white" style="font-weight:600;">🌍 Impact Debrief</text>
+        <text x="380" y="1304" text-anchor="middle" class="fnlabel-sm" fill="rgba(250,248,244,0.7)">Host script — 5 minutes</text>
+
+        <!-- End -->
+        <line x1="380" y1="1316" x2="380" y2="1340" class="fconn-green"/>
+        <ellipse cx="380" cy="1358" rx="160" ry="26" fill="#2d6a4f"/>
+        <text x="380" y="1356" text-anchor="middle" class="fnlabel-white">📬 Books shipped to school</text>
+        <text x="380" y="1370" text-anchor="middle" class="fnlabel-sm" fill="rgba(250,248,244,0.65)">8-week impact echo report sent</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 6 ═══ -->
+  <section id="s6">
+    <div class="section-header">
+      <div class="section-num">06</div>
+      <div class="section-title-wrap">
+        <h2 class="section-title">Scalability & Operational Mechanics</h2>
+        <p class="section-lead">From 20-person offsite to 2,000-person stadium — logistics, kit standardisation, and content modules</p>
+      </div>
+    </div>
+
+    <h3>6.1 The Three Scale Tiers</h3>
+    <div class="tier-grid">
+      <div class="tier-card">
+        <div class="tier-head intimate">
+          <div class="tier-name">Intimate</div>
+          <div class="tier-size">10–50 participants · 1–10 teams</div>
+        </div>
+        <div class="tier-body">
+          <p><strong>Format:</strong> Executive offsite, department day</p>
+          <p><strong>Logistics:</strong> Single courier parcel; host self-facilitates</p>
+          <p><strong>Lead time:</strong> 7 business days</p>
+          <p><strong>Host ratio:</strong> 1 : all teams</p>
+        </div>
+      </div>
+      <div class="tier-card">
+        <div class="tier-head standard">
+          <div class="tier-name">Standard</div>
+          <div class="tier-size">51–500 participants · 10–100 teams</div>
+        </div>
+        <div class="tier-body">
+          <p><strong>Format:</strong> All-hands, regional conference</p>
+          <p><strong>Logistics:</strong> Master carton pallet delivery</p>
+          <p><strong>Lead time:</strong> 14 business days</p>
+          <p><strong>Host ratio:</strong> 1 Lead + 1 assistant per 25 teams</p>
+        </div>
+      </div>
+      <div class="tier-card">
+        <div class="tier-head mega">
+          <div class="tier-name">Mega-Event</div>
+          <div class="tier-size">501–2,000 participants · 100–400 teams</div>
+        </div>
+        <div class="tier-body">
+          <p><strong>Format:</strong> Stadium event, global flagship day</p>
+          <p><strong>Logistics:</strong> Hub-and-spoke; pre-positioned kits</p>
+          <p><strong>Lead time:</strong> 30 business days</p>
+          <p><strong>Host ratio:</strong> 1 Lead per 30 teams + Event Director</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>6.2 Scale Delta: 20-Person vs 2,000-Person</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>20-Person Offsite</th><th>2,000-Person Stadium</th></tr></thead>
+        <tbody>
+          <tr><td class="td-highlight">Host:Team ratio</td><td>1 : all</td><td>1 : 28–30</td></tr>
+          <tr><td class="td-highlight">Scoring method</td><td>Manual whiteboard</td><td>Digital QR leaderboard (per-table scan)</td></tr>
+          <tr><td class="td-highlight">Kit delivery</td><td>Single overnight courier parcel</td><td>Freight pallet, pre-positioned at venue</td></tr>
+          <tr><td class="td-highlight">Output collection</td><td>Host collects at close</td><td>Dedicated Dispatcher Crew (2 per zone)</td></tr>
+          <tr><td class="td-highlight">Donation handover</td><td>NGO courier pick-up (T+2)</td><td>On-site NGO representative; same-day palletisation</td></tr>
+          <tr><td class="td-highlight">Impact report turnaround</td><td>2 weeks</td><td>3 weeks (volume processing)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>6.3 Kit Standardisation: Three-Gate Process</h3>
+    <div class="callout callout-amber">
+      <p><strong>Gate 1 — Content Freeze (T−45 days):</strong> All artwork and copy locked. Print-ready PDFs in ISO Coated v2 delivered. No changes after this gate.</p>
+    </div>
+    <div class="callout callout-blue">
+      <p><strong>Gate 2 — Materials Validation (T−30 days):</strong> 10-unit production sample subjected to 48-hr vibration test (ASTM D4169 Level II), 72-hr humidity exposure at 85% RH/30°C, and assembly usability test with 5 untrained volunteers (&lt;15 min completion required).</p>
+    </div>
+    <div class="callout callout-green">
+      <p><strong>Gate 3 — Host Dry-Run (T−14 days):</strong> Pilot event with internal team (minimum 20 participants, 4 teams) using production kits. Host follows guide without deviation. Debrief captures friction points.</p>
+    </div>
+
+    <h3>6.4 The Five Content Modules</h3>
+    <p>All modules share identical binding hardware, packaging, and scoring mechanics. Only interior pages and cover design differ — a critical inventory efficiency that keeps BBFA-1 hardware as a single universal SKU.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Module</th><th>Theme</th><th>Target Age</th><th>Language Options</th></tr></thead>
+        <tbody>
+          <tr><td class="td-highlight">Foundations</td><td>Counting, colours, ABCs</td><td>Ages 4–6</td><td>14 languages</td></tr>
+          <tr><td class="td-highlight">Explorer</td><td>Animals, geography, nature</td><td>Ages 6–9</td><td>10 languages</td></tr>
+          <tr><td class="td-highlight">Inventor</td><td>Simple machines, how things work</td><td>Ages 8–11</td><td>8 languages</td></tr>
+          <tr><td class="td-highlight">Story Seeds</td><td>Blank illustrated pages; child completes narrative</td><td>Ages 7–12</td><td>Language-agnostic</td></tr>
+          <tr><td class="td-highlight">Bridge</td><td>Bilingual parallel text; second-language learners</td><td>Ages 9–13</td><td>6 language pairs</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 7 ═══ -->
+  <section id="s7">
+    <div class="section-header">
+      <div class="section-num">07</div>
+      <div class="section-title-wrap">
+        <h2 class="section-title">Impact & Unit Economics Metrics</h2>
+        <p class="section-lead">Cost per Kit, Literacy Hours, vNPS, and the Impact Echo Report</p>
+      </div>
+    </div>
+
+    <h3>Summary KPI Dashboard</h3>
+    <div class="metric-grid">
+      <div class="metric-card accent">
+        <div class="metric-label">Cost Per Kit</div>
+        <div class="metric-value">$12</div>
+        <div class="metric-sub">Target ≤$15 · 21% margin to ceiling · $9.40 at 2,000-unit run</div>
+      </div>
+      <div class="metric-card green">
+        <div class="metric-label">vNPS Target</div>
+        <div class="metric-value">+65</div>
+        <div class="metric-sub">vs. industry CSR benchmark of +42</div>
+      </div>
+      <div class="metric-card blue">
+        <div class="metric-label">Literacy Hours Multiplier</div>
+        <div class="metric-value">20×</div>
+        <div class="metric-sub">Per volunteer-hour invested (modelled at 45 readers/book)</div>
+      </div>
+      <div class="metric-card amber">
+        <div class="metric-label">Kit Completion Rate</div>
+        <div class="metric-value">≥95%</div>
+        <div class="metric-sub">Target · 82% first-pass QC rate sub-target</div>
+      </div>
+    </div>
+
+    <h3>Cost Per Kit Breakdown</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Cost Element</th><th>Per-Kit (500 units)</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Interior pages (print, 100gsm, 32pp)</td><td>$1.85</td><td>Offset litho; includes bleed trim waste</td></tr>
+          <tr><td>Cover board (330gsm FBB, laminate, print)</td><td>$1.40</td><td>Includes glassine sleeve</td></tr>
+          <tr><td>BBFA-1 hardware set (3× + alignment pin)</td><td>$1.20</td><td>ZA-8 zinc alloy; MOQ 5,000 units</td></tr>
+          <tr><td>Stamp set (2 stamps + inkpad, kraft pouch)</td><td>$0.95</td><td></td></tr>
+          <tr><td>Sand timer (turned-wood housing)</td><td>$1.10</td><td>30-second certified</td></tr>
+          <tr><td>Role cards (5×, 400gsm, spot UV)</td><td>$0.60</td><td></td></tr>
+          <tr><td>Work mat (kraft, soy ink, embossed)</td><td>$0.45</td><td></td></tr>
+          <tr><td>Workshop Box (B-flute, clay-barrier, print)</td><td>$1.30</td><td>Flat-packed; includes die-cut insert</td></tr>
+          <tr><td>Donation sleeve + QR label</td><td>$0.25</td><td></td></tr>
+          <tr><td>QC checklist pad</td><td>$0.15</td><td></td></tr>
+          <tr><td>Packing labour (contract fulfillment)</td><td>$1.20</td><td></td></tr>
+          <tr><td>Quality inspection (amortised)</td><td>$0.30</td><td></td></tr>
+          <tr><td>Freight (domestic US baseline, per kit)</td><td>$1.25</td><td>Varies by region</td></tr>
+          <tr style="background: var(--paper-warm);"><td><strong>Total CPK</strong></td><td><strong>$12.00</strong></td><td><strong>21% margin to $15.00 target</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>KPI Definitions</h3>
+
+    <h4>KPI 2: Literacy Hours Generated (LHG) — Formula</h4>
+    <div class="spec-block">
+      <div class="spec-title">LHG Calculation Model</div>
+      <div class="spec-line"><span class="spec-key">Formula</span><span class="spec-val">LHG = BD × R × F × D</span></div>
+      <div class="spec-line"><span class="spec-key">BD</span><span class="spec-val">Books Delivered (verified count)</span></div>
+      <div class="spec-line"><span class="spec-key">R</span><span class="spec-val">Avg. readers per book over 24 months (baseline: 45 — UNESCO 2022)</span></div>
+      <div class="spec-line"><span class="spec-key">F</span><span class="spec-val">Avg. reading sessions per child per book (baseline: 2.3)</span></div>
+      <div class="spec-line"><span class="spec-key">D</span><span class="spec-val">Avg. session duration in minutes (baseline: 12 min, ages 6–9)</span></div>
+      <div class="spec-line"><span class="spec-key">Example</span><span class="spec-val">40 books → 40 × 45 × 2.3 × 12 = 49,680 min = 828 Literacy Hours</span></div>
+    </div>
+    <p style="font-size: 13px; color: var(--ink-faint);"><em>LHG is a modelled proxy, not a direct measurement. This is disclosed clearly in all client reporting.</em></p>
+
+    <h3>Full Metrics Dashboard</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Metric</th><th>Symbol</th><th>Target</th><th>Measurement Timing</th></tr></thead>
+        <tbody>
+          <tr><td class="td-highlight">Cost Per Kit</td><td class="td-code">CPK</td><td>≤ $15.00</td><td>Pre-event (procurement)</td></tr>
+          <tr><td class="td-highlight">Books Delivered</td><td class="td-code">BD</td><td>≥ 90% of assembled</td><td>T+7 days (NGO receipt log)</td></tr>
+          <tr><td class="td-highlight">Literacy Hours Generated</td><td class="td-code">LHG</td><td>≥ 20× volunteer-hours</td><td>T+14 days (modelled)</td></tr>
+          <tr><td class="td-highlight">Volunteer NPS Proxy</td><td class="td-code">vNPS</td><td>≥ +65</td><td>Same-day (debrief card)</td></tr>
+          <tr><td class="td-highlight">Kit Completion Rate</td><td class="td-code">KCR</td><td>≥ 95%</td><td>Same-day (output crate count)</td></tr>
+          <tr><td class="td-highlight">Host Confidence Score</td><td class="td-code">HCS</td><td>≥ 4.1 / 5.0</td><td>Same-day (host post-event form)</td></tr>
+          <tr><td class="td-highlight">Impact Echo Engagement</td><td class="td-code">IEE</td><td>≥ 60% email open rate</td><td>T+8 weeks</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The Impact Echo Report</h3>
+    <p>At <strong>8 weeks post-event</strong>, the platform generates an Impact Echo Report for the client containing: a confirmation photo from the receiving school; book count and condition verification; one curated quote or drawing from a student (where school permission obtained); and a personalised impact card emailed to each volunteer: <em>"Your book arrived at [school name] and has been borrowed [X] times."</em></p>
+    <div class="callout callout-green">
+      <p>The Impact Echo loop is the single highest-rated element in pilot feedback. It converts a one-day event into a multi-week emotional journey and dramatically increases client renewal intent.</p>
+    </div>
+  </section>
+
+  <!-- ═══ APPENDICES ═══ -->
+  <section id="sa">
+    <div class="section-header">
+      <div class="section-num" style="font-size: 36px;">A–C</div>
+      <div class="section-title-wrap">
+        <h2 class="section-title">Appendices</h2>
+        <p class="section-lead">Inspector QC checklist, global print vendor standards, and digital/hybrid kit spec</p>
+      </div>
+    </div>
+
+    <h3>Appendix A: Inspector 12-Point QC Checklist</h3>
+    <p style="font-size:13px; color: var(--ink-muted);">Pass threshold: <strong>6/12 minimum</strong> to ship; <strong>12/12</strong> earns the Golden Book bonus (+20 pts if Wildcard active).</p>
+    <div style="background: var(--paper-warm); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 8px 0; margin: 16px 0;">
+      <ul class="checklist">
+        <li><span class="check-num">1</span><span>Page order correct — pages 1–32 in sequence, no transpositions</span><span class="check-pass">Visual</span></li>
+        <li><span class="check-num">2</span><span>All 32 pages present — counted, not estimated</span><span class="check-pass">Count</span></li>
+        <li><span class="check-num">3</span><span>Cover orientation correct — title right-way-up, front face out</span><span class="check-pass">Visual</span></li>
+        <li><span class="check-num">4</span><span>Cover grain direction — no visible bow or curl at edges</span><span class="check-pass">Visual / Touch</span></li>
+        <li><span class="check-num">5</span><span>All 3 Chicago screws seated — flush with surface; no protrusion &gt;0.2mm</span><span class="check-pass">Thumbnail</span></li>
+        <li><span class="check-num">6</span><span>Spine square — cover edges flush with page block on all 3 non-spine sides, ±1mm</span><span class="check-pass">Visual</span></li>
+        <li><span class="check-num">7</span><span>No torn pages — all pages intact; no tears in first 5mm from spine</span><span class="check-pass">Visual</span></li>
+        <li><span class="check-num">8</span><span>Dedication written — legibly completed in pen in the designated field</span><span class="check-pass">Visual</span></li>
+        <li><span class="check-num">9</span><span>Personalisation stamp — at least 1 impression on endpaper, clear and complete</span><span class="check-pass">Visual</span></li>
+        <li><span class="check-num">10</span><span>QR destination label applied — on rear of donation sleeve, flat with no bubbles</span><span class="check-pass">Visual</span></li>
+        <li><span class="check-num">11</span><span>Book opens flat to 180° — no resistance; no page blocking when fully opened</span><span class="check-pass">Tactile</span></li>
+        <li><span class="check-num">12</span><span>Child safety check — no sharp projections; all screw heads smooth to touch</span><span class="check-pass">Tactile</span></li>
+      </ul>
+    </div>
+
+    <h3>Appendix B: Global Print Vendor Standards</h3>
+    <p>All regional print vendors must hold current certification in:</p>
+    <p><strong>ISO 12647-2</strong> (offset lithography colour management) · <strong>FSC Chain of Custody</strong> (paper sourcing) · <strong>REACH compliance</strong> for all inks and coatings (EU Regulation 1907/2006).</p>
+    <p>Approved vendors are maintained in the platform's procurement portal. Any vendor substitution triggers a mandatory Gate 2 materials validation sample run (Section 6.3).</p>
+
+    <h3>Appendix C: Digital / Hybrid Kit Specification</h3>
+    <p>For events where physical kits cannot be shipped, the <strong>Build-A-Book Digital Kit</strong> provides:</p>
+    <ul style="margin: 12px 0 12px 24px; line-height: 2; font-size: 14px; color: var(--ink-muted);">
+      <li>Downloadable collation worksheet (PDF, fillable)</li>
+      <li>Virtual stamp overlay — browser-based, no installation required</li>
+      <li>Digital dedication card generator — outputs shareable PNG</li>
+      <li>Physical book assembly hosted by the platform via live stream; volunteers direct the process</li>
+      <li>Scoring adapted: binding rounds replaced with a "Story Extension" creative writing challenge</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>Build-A-Book Design Document v1.0 — June 2026</span>
+    <span>Experiential Product Design &amp; Mechanical Engineering Team</span>
+    <span>Internal — Category &amp; Operations Leadership</span>
+  </footer>
+
+</div>
+</body>
+</html>
